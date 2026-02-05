@@ -1,5 +1,7 @@
 ---
 // src/components/ProjectCard.astro
+import { Image } from 'astro:assets'; // Import để tối ưu hóa ảnh tự động
+
 // Nhận toàn bộ các trường từ Table 'projects' để truyền cho Modal
 const { 
   id, 
@@ -30,9 +32,16 @@ const {
 >
   <div class="aspect-[16/10] overflow-hidden rounded-3xl border border-slate-100 bg-slate-50 transition-all duration-500 group-hover:border-slate-900 mb-6 shadow-sm group-hover:shadow-2xl group-hover:shadow-slate-200">
     {thumbnail_url ? (
-      <img
+      /* THAY ĐỔI: Bổ sung widths và sizes để tối ưu hóa ảnh cho thiết bị di động */
+      <Image
         src={thumbnail_url}
         alt={title}
+        width={800}          /* Chiều rộng tối đa cho màn hình lớn */
+        height={500}         /* Chiều cao theo tỉ lệ 16:10 */
+        widths={[400, 800]}  /* BỔ SUNG: Tạo ra 2 phiên bản ảnh (400px cho mobile, 800px cho desktop) */
+        sizes="(max-width: 640px) 400px, 800px" /* BỔ SUNG: Chỉ định kích thước hiển thị thực tế để trình duyệt tải file nhẹ nhất */
+        loading="lazy"       /* Chỉ tải khi người dùng cuộn tới */
+        decoding="async"     /* Giải mã ảnh bất đồng bộ */
         class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
       />
     ) : (

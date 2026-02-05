@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import MainLayout from '../layouts/MainLayout.astro';
 import Header from '../components/Header.astro';
 import ProjectCard from '../components/ProjectCard.astro';
@@ -25,9 +26,17 @@ const brandCover = brand?.cover_url || "";
         
         {brandCover && (
           <div class="w-full h-[300px] md:h-[450px] mb-16 overflow-hidden rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-100/50">
-            <img 
+            {/* THAY ĐỔI: Chuyển sang Responsive Images để tối ưu LCP cho cả Mobile và Desktop */}
+            <Image 
               src={brandCover} 
               alt="Brand Cover" 
+              width={1600} 
+              height={600}
+              widths={[400, 800, 1600]} /* CẢI THIỆN: Tự động tạo ảnh nhỏ cho Mobile, ảnh trung bình cho Tablet */
+              sizes="(max-width: 600px) 400px, (max-width: 1024px) 800px, 1600px" /* CẢI THIỆN: Chỉ định trình duyệt tải đúng kích thước cần thiết */
+              loading="eager" 
+              fetchpriority="high" 
+              decoding="sync" 
               class="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
             />
           </div>

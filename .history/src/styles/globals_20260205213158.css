@@ -1,0 +1,37 @@
+/* 1. ĐĂNG KÝ FONT NỘI BỘ (SELF-HOSTED) */
+/* Đảm bảo ông đã copy các file font vào thư mục public/fonts/ */
+
+@font-face {
+  font-family: 'Archivo Narrow';
+  src: url('/fonts/ArchivoNarrow-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap; /* Giúp chữ hiện ngay lập tức, tránh lỗi nhảy chữ */
+}
+
+@font-face {
+  font-family: 'Archivo Narrow';
+  src: url('/fonts/ArchivoNarrow-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. TAILWIND DIRECTIVES */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 3. BASE STYLES */
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+  
+  body {
+    /* Font Archivo Narrow theo yêu cầu thiết kế */
+    @apply bg-white text-slate-900 antialiased;
+    font-family: "Archivo Narrow", sans-serif;
+    letter-spacing: 0.01em; 
+  }
+}

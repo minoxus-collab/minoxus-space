@@ -1,0 +1,76 @@
+---
+// src/components/ProjectCard.astro
+import { Image } from 'astro:assets'; // Import để tối ưu hóa ảnh tự động
+
+// Nhận toàn bộ các trường từ Table 'projects' để truyền cho Modal
+const { 
+  id, 
+  title, 
+  thumbnail_url, 
+  tech_stack, 
+  problem_statement, 
+  role, 
+  approach_solution, 
+  result_outcome, 
+  project_url,
+  display_order 
+} = Astro.props;
+---
+
+<div 
+  class="project-card group cursor-pointer block overflow-hidden"
+  data-id={id}
+  data-title={title}
+  data-image={thumbnail_url}
+  data-tech={tech_stack}
+  data-problem={problem_statement}
+  data-role={role}
+  data-solution={approach_solution}
+  data-result={result_outcome}
+  data-url={project_url}
+  data-order={display_order}
+>
+  <div class="aspect-[16/10] overflow-hidden rounded-3xl border border-slate-100 bg-slate-50 transition-all duration-500 group-hover:border-slate-900 mb-6 shadow-sm group-hover:shadow-2xl group-hover:shadow-slate-200">
+    {thumbnail_url ? (
+      /* THAY ĐỔI: Bổ sung widths và sizes để tối ưu hóa ảnh cho thiết bị di động */
+      <Image
+        src={thumbnail_url}
+        alt={title}
+        width={800}          /* Chiều rộng tối đa cho màn hình lớn */
+        height={500}         /* Chiều cao theo tỉ lệ 16:10 */
+        widths={[400, 800]}  /* BỔ SUNG: Tạo ra 2 phiên bản ảnh (400px cho mobile, 800px cho desktop) */
+        sizes="(max-width: 640px) 400px, 800px" /* BỔ SUNG: Chỉ định kích thước hiển thị thực tế để trình duyệt tải file nhẹ nhất */
+        loading="lazy"       /* Chỉ tải khi người dùng cuộn tới */
+        decoding="async"     /* Giải mã ảnh bất đồng bộ */
+        class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+      />
+    ) : (
+      <div class="flex h-full w-full items-center justify-center bg-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-300">
+        No Preview Available
+      </div>
+    )}
+  </div>
+
+  <div class="space-y-3">
+    <div class="flex items-start justify-between gap-4">
+      <h3 class="text-3xl font-bold uppercase tracking-tighter text-slate-900 leading-[0.8] transition-colors group-hover:text-slate-600">
+        {title}
+      </h3>
+      
+      <div class="p-2 rounded-full border border-slate-100 group-hover:border-slate-900 group-hover:bg-slate-900 group-hover:text-white transition-all duration-300">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-3">
+      <span class="text-[10px] font-black text-slate-300 tracking-widest">#{display_order}</span>
+      <div class="h-px w-8 bg-slate-100"></div>
+      <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+        {tech_stack || "Development"}
+      </p>
+    </div>
+  </div>
+</div>

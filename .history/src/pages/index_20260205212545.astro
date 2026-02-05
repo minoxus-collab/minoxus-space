@@ -1,0 +1,211 @@
+---
+import { Image } from 'astro:assets';
+import MainLayout from '../layouts/MainLayout.astro';
+import Header from '../components/Header.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import ProjectModal from '../components/ProjectModal.astro';
+import TimelineItem from '../components/TimelineItem.astro';
+import { supabase } from '../lib/supabase';
+
+// 1. Lấy dữ liệu từ Supabase
+const { data: brand } = await supabase.from('brand_assets').select('*').single();
+const { data: projects } = await supabase.from('projects').select('*').order('display_order', { ascending: true });
+const { data: profile } = await supabase.from('about_contact').select('*').limit(1).single();
+
+const brandName = brand?.brand_name || "MINOXUS";
+// Bổ sung biến ảnh bìa
+const brandCover = brand?.cover_url || ""; 
+---
+
+<MainLayout title={`${brandName} | Portfolio`}>
+  <Header />
+  
+  <main>
+    <section class="bg-white py-20 border-b border-slate-100">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        
+        {brandCover && (
+          <div class="w-full h-[300px] md:h-[450px] mb-16 overflow-hidden rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-100/50">
+            <img 
+              src={brandCover} 
+              alt="Brand Cover" 
+              class="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+            />
+          </div>
+        )}
+
+        <h1 class="text-7xl font-bold tracking-tighter text-slate-900 md:text-8xl uppercase">{brandName}</h1>
+        <p class="mt-8 text-xl text-slate-500 max-w-md font-medium">
+            Web Development | Graphic Designer
+        </p>
+      </div>
+    </section>
+
+    <section id="projects" class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 border-b border-slate-100">
+      <div class="flex items-center justify-between mb-16">
+        <h2 class="text-4xl font-bold tracking-tighter uppercase text-slate-900">Selected Projects</h2>
+        <span class="bg-slate-900 text-white px-3 py-1 rounded text-[10px] font-bold uppercase">Total: {projects?.length || 0}</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20">
+        {projects && projects.map((project) => (
+          <ProjectCard {...project} /> 
+        ))}
+      </div>
+    </section>
+
+    <section id="about" class="mx-auto max-w-5xl px-4 py-24 sm:px-6 lg:px-8">
+      <h2 class="text-4xl font-bold tracking-tighter text-slate-900 mb-20 text-center uppercase">About & Contact</h2>
+      
+      {profile ? (
+        <div class="space-y-4">
+          <TimelineItem number="01" title="Intro">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.intro_positioning || "Chưa có thông tin giới thiệu."}</p>
+          </TimelineItem>
+
+          <TimelineItem number="02" title="Process">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.work_process || "Đang cập nhật quy trình làm việc..."}</p>
+          </TimelineItem>
+
+          <TimelineItem number="03" title="Strengths">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.strengths || "Đang cập nhật thế mạnh..."}</p>
+          </TimelineItem>
+
+          <TimelineItem number="04" title="Experience">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.experience || "Đang cập nhật kinh nghiệm..."}</p>
+          </TimelineItem>
+
+          <TimelineItem number="05" title="Values">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.core_values || "Đang cập nhật giá trị cốt lõi..."}</p>
+          </TimelineItem>
+
+          <TimelineItem number="06" title="Connect" isLast={true}>
+            <p class="mb-10 text-slate-500 font-medium">{profile.cta_content || "Hãy kết nối với mình qua các kênh sau:"}</p>
+            
+            <div class="space-y-4">
+              <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-6 group hover:border-slate-900 transition-all">
+                <div>
+                  <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Email</span>
+                  <span class="text-lg font-bold text-slate-900 tracking-tight">{profile.email || "minh@example.com"}</span>
+                </div>
+                <button class="copy-btn flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 text-xs font-bold uppercase tracking-widest text-slate-600 transition-all hover:bg-slate-900 hover:text-white" data-copy={profile.email}>
+                  <span>Copy</span>
+                </button>
+              </div>
+
+              {profile.github_link && (
+                <a 
+                  href={profile.github_link} 
+                  target="_blank" 
+                  class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-6 group hover:border-slate-900 transition-all decoration-none"
+                >
+                  <div>
+                    <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">GitHub</span>
+                    <span class="text-lg font-bold text-slate-900 tracking-tight">Visit Profile</span>
+                  </div>
+                  <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition-all group-hover:bg-slate-900 group-hover:text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+                  </div>
+                </a>
+              )}
+            </div>
+          </TimelineItem>
+        </div>
+      ) : (
+        <div class="text-center py-20 border-2 border-dashed border-slate-100 rounded-3xl">
+          <p class="text-slate-400 italic">Dữ liệu Contact chưa được tải. Hãy kiểm tra Table 'about_contact'.</p>
+        </div>
+      )}
+    </section>
+  </main>
+
+  <ProjectModal />
+
+  <footer class="py-12 border-t border-slate-100 group/footer">
+    <div class="mx-auto max-w-7xl px-4 flex flex-col items-center gap-4">
+      <p class="text-[10px] font-black uppercase tracking-[0.4em] text-slate-300">
+        © {new Date().getFullYear()} {brandName} • Built with Astro & Supabase
+      </p>
+
+      <a 
+        href="/admin/projects" 
+        class="opacity-0 group-hover/footer:opacity-100 transition-opacity duration-500 text-[9px] font-bold uppercase tracking-widest text-slate-200 hover:text-slate-900 flex items-center gap-2"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Admin Control
+      </a>
+    </div>
+  </footer>
+</MainLayout>
+
+<script>
+  // 1. KHAI BÁO BIẾN (DOM Elements)
+  const modal = document.getElementById('project-modal');
+  const closeModalBtn = document.getElementById('close-modal');
+  const projectCards = document.querySelectorAll('.project-card');
+
+  const mTitle = document.getElementById('modal-title');
+  const mImage = document.getElementById('modal-image') as HTMLImageElement;
+  const mTech = document.getElementById('modal-tech-stack');
+  const mOrder = document.getElementById('modal-display-order');
+  const mRole = document.getElementById('modal-role');
+  const mProblem = document.getElementById('modal-problem');
+  const mSolution = document.getElementById('modal-solution');
+  const mResult = document.getElementById('modal-result');
+  const mUrl = document.getElementById('modal-url') as HTMLAnchorElement;
+  const mUrlContainer = document.getElementById('modal-link-container');
+
+  // 2. LOGIC MỞ MODAL & ĐỔ DỮ LIỆU
+  projectCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const data = (card as HTMLElement).dataset;
+
+      // Gán các trường cơ bản
+      if (mTitle) mTitle.innerText = data.title || '';
+      if (mImage) mImage.src = data.image || '';
+      if (mTech) mTech.innerText = data.tech || 'Development';
+      if (mOrder) mOrder.innerText = `#${(data.order || '0').padStart(2, '0')}`;
+      if (mRole) mRole.innerText = data.role || 'Lead Developer';
+
+      // Gán 3 phần nội dung chính (Problem - Solution - Result)
+      if (mProblem) mProblem.innerText = data.problem && data.problem !== "undefined" ? data.problem : "Dữ liệu đang cập nhật...";
+      if (mSolution) mSolution.innerText = data.solution && data.solution !== "undefined" ? data.solution : "Dữ liệu đang cập nhật...";
+      if (mResult) mResult.innerText = data.result && data.result !== "undefined" ? data.result : "Dữ liệu đang cập nhật...";
+
+      // Xử lý nút Link dự án
+      if (data.url && data.url !== "undefined" && data.url !== "" && mUrl && mUrlContainer) {
+        mUrl.href = data.url;
+        mUrlContainer.classList.remove('hidden');
+      } else {
+        mUrlContainer?.classList.add('hidden');
+      }
+
+      // Hiện Modal
+      modal?.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+    });
+  });
+
+  // 3. LOGIC ĐÓNG MODAL
+  const closeModal = () => {
+    modal?.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+  };
+
+  closeModalBtn?.addEventListener('click', closeModal);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  // 4. LOGIC COPY EMAIL
+  const copyButtons = document.querySelectorAll('.copy-btn');
+  copyButtons.forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = (btn as HTMLElement).dataset.copy;
+      if (text) {
+        await navigator.clipboard.writeText(text);
+        const original = btn.innerHTML;
+        btn.innerHTML = 'COPIED!';
+        setTimeout(() => btn.innerHTML = original, 2000);
+      }
+    });
+  });
+</script>
