@@ -1,0 +1,75 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { supabase } from '../../../lib/supabase';
+import { Plus, Pencil, Trash2, ExternalLink } from 'lucide-react';
+
+const title = "Quản lý Dự án";
+
+// 1. Lấy dữ liệu từ Supabase
+const { data: projects, error } = await supabase
+  .from('projects')
+  .select('*')
+  .order('display_order', { ascending: true });
+
+if (error) {
+  console.error("Lỗi lấy dữ liệu:", error.message);
+}
+---
+
+<AdminLayout title={title}>
+  <div class="flex items-center justify-between mb-10">
+    <div>
+      <h1 class="text-3xl font-black uppercase tracking-tighter text-slate-900">CMS Projects</h1>
+      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Quản lý danh mục sản phẩm của Minox</p>
+    </div>
+    <a href="/admin/projects/new" class="flex items-center gap-2 bg-slate-900 text-white px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all shadow-lg">
+      <Plus className="w-4 h-4" /> Thêm dự án mới
+    </a>
+  </div>
+
+  {projects && projects.length > 0 ? (
+    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+      <table class="w-full text-left">
+        <thead class="bg-slate-50 border-b border-slate-100">
+          <tr>
+            <th class="px-6 py-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Thứ tự</th>
+            <th class="px-6 py-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Hình ảnh</th>
+            <th class="px-6 py-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Thông tin dự án</th>
+            <th class="px-6 py-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {projects.map((p) => (
+            <tr class="hover:bg-slate-50/50 transition-colors">
+              <td class="px-6 py-4 font-black text-slate-300">#{p.display_order}</td>
+              <td class="px-6 py-4">
+                <div class="w-24 h-16 rounded-lg overflow-hidden border border-slate-100 bg-slate-50">
+                  <img src={p.thumbnail_url} class="w-full h-full object-cover" alt={p.title} />
+                </div>
+              </td>
+              <td class="px-6 py-4">
+                <p class="font-bold text-slate-900 uppercase tracking-tighter text-lg leading-none">{p.title}</p>
+                <p class="text-[10px] text-slate-400 font-bold uppercase mt-1 tracking-widest">{p.tech_stack}</p>
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2">
+                  <a href={`/admin/projects/edit/${p.id}`} class="p-2 text-slate-400 hover:text-slate-900 transition-colors">
+                    <Pencil className="w-4 h-4" />
+                  </a>
+                  <button class="p-2 text-slate-400 hover:text-red-600 transition-colors">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <div class="text-center py-32 bg-white rounded-3xl border-2 border-dashed border-slate-100">
+      <p class="text-slate-400 italic mb-4">Hiện tại chưa có dự án nào được đăng tải.</p>
+      <p class="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Hãy kiểm tra Database hoặc nhấn nút thêm mới bên trên.</p>
+    </div>
+  )}
+</AdminLayout>

@@ -1,0 +1,149 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { supabase } from '../../lib/supabase';
+import { Save, Palette, Image as ImageIcon, Upload } from 'lucide-react';
+
+// Lấy dữ liệu brand hiện tại [cite: 79]
+const { data: brand } = await supabase
+  .from('brand_assets')
+  .select('*')
+  .single();
+---
+
+<AdminLayout title="Quản lý thương hiệu">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">CMS Brand</h1>
+    <p class="text-slate-500 text-sm">Tải ảnh trực tiếp từ máy tính để cập nhật Logo và Ảnh bìa[cite: 79, 80].</p>
+  </div>
+
+  <form id="brand-form" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="space-y-6">
+      <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+        <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+          <Palette className="w-5 h-5" /> Thông tin cơ bản
+        </h2>
+        
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Tên thương hiệu</label>
+          <input 
+            name="brand_name" 
+            type="text" 
+            value={brand?.brand_name || 'Minoxus'} 
+            class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" 
+          />
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Logo thương hiệu</label>
+          <div class="flex items-center gap-4">
+            <label class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium hover:bg-slate-100 transition-all">
+              <Upload className="w-4 h-4" /> Chọn ảnh từ máy
+              <input type="file" id="logo-upload" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <input type="hidden" name="logo_url" id="logo_url_hidden" value={brand?.logo_url || ''} />
+          
+          <div class="mt-4 flex items-center justify-center h-32 w-32 rounded-xl border-2 border-dashed border-slate-100 bg-slate-50 overflow-hidden mx-auto">
+            <img id="logo-preview" src={brand?.logo_url || ''} class={`${brand?.logo_url ? '' : 'hidden'} h-full w-full object-contain p-4`} />
+            {!brand?.logo_url && <ImageIcon className="w-8 h-8 text-slate-300" id="logo-placeholder" />}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+        <h2 class="text-lg font-bold text-slate-900">Ảnh bìa (Cover)</h2>
+        
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Ảnh bìa (Cover Image)</label>
+          <label class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium hover:bg-slate-100 transition-all">
+            <Upload className="w-4 h-4" /> Chọn ảnh từ máy
+            <input type="file" id="cover-upload" accept="image/*" class="hidden" />
+          </label>
+          <input type="hidden" name="cover_url" id="cover_url_hidden" value={brand?.cover_url || ''} />
+
+          <div class="mt-4 aspect-[16/10] rounded-xl border-2 border-dashed border-slate-100 bg-slate-50 flex items-center justify-center overflow-hidden">
+            <img id="cover-preview" src={brand?.cover_url || ''} class={`${brand?.cover_url ? '' : 'hidden'} w-full h-full object-cover`} />
+            {!brand?.cover_url && <ImageIcon className="w-8 h-8 text-slate-300" id="cover-placeholder" />}
+          </div>
+        </div>
+
+        <button type="submit" id="save-btn" class="w-full flex items-center justify-center gap-2 rounded-lg bg-slate-900 py-4 text-sm font-bold text-white hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">
+          <Save className="w-4 h-4" /> Lưu cấu hình Brand
+        </button>
+      </div>
+    </div>
+  </form>
+</AdminLayout>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  const logoUpload = document.getElementById('logo-upload') as HTMLInputElement;
+  const coverUpload = document.getElementById('cover-upload') as HTMLInputElement;
+  const brandForm = document.getElementById('brand-form') as HTMLFormElement;
+
+  // Hàm xử lý upload file lên Supabase Storage
+  async function handleFileUpload(file: File, folder: string) {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Math.random()}.${fileExt}`;
+    const filePath = `${folder}/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('assets')
+      .upload(filePath, file);
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage.from('assets').getPublicUrl(filePath);
+    return data.publicUrl;
+  }
+
+  // Preview và Upload tự động khi chọn file
+  logoUpload?.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+      try {
+        const url = await handleFileUpload(file, 'logos');
+        (document.getElementById('logo_url_hidden') as HTMLInputElement).value = url;
+        const img = document.getElementById('logo-preview') as HTMLImageElement;
+        img.src = url;
+        img.classList.remove('hidden');
+        document.getElementById('logo-placeholder')?.classList.add('hidden');
+      } catch (err: any) { alert('Lỗi upload logo: ' + err.message); }
+    }
+  });
+
+  coverUpload?.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+      try {
+        const url = await handleFileUpload(file, 'covers');
+        (document.getElementById('cover_url_hidden') as HTMLInputElement).value = url;
+        const img = document.getElementById('cover-preview') as HTMLImageElement;
+        img.src = url;
+        img.classList.remove('hidden');
+        document.getElementById('cover-placeholder')?.classList.add('hidden');
+      } catch (err: any) { alert('Lỗi upload cover: ' + err.message); }
+    }
+  });
+
+  // Lưu thông tin vào Database [cite: 79]
+  brandForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(brandForm);
+    const brandData = Object.fromEntries(formData.entries());
+
+    const { error } = await supabase
+      .from('brand_assets')
+      .upsert({ 
+        id: '00000000-0000-0000-0000-000000000001',
+        ...brandData,
+        updated_at: new Date().toISOString()
+      });
+
+    if (error) alert('Lỗi khi lưu: ' + error.message);
+    else alert('Đã cập nhật tài sản thương hiệu thành công!');
+  });
+</script>

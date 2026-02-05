@@ -1,0 +1,73 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+import Header from '../../components/Header.astro';
+import { supabase } from '../../lib/supabase';
+import { ArrowLeft, Cpu, Globe } from 'lucide-react';
+
+const { id } = Astro.params;
+
+// Truy vấn chi tiết dự án
+const { data: project } = await supabase
+  .from('projects')
+  .select('*')
+  .eq('id', id)
+  .single();
+
+if (!project) return Astro.redirect('/');
+---
+
+<MainLayout title={project.title}>
+  <Header />
+  
+  <main class="mx-auto max-w-4xl px-4 py-20">
+    <a href="/" class="inline-flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-slate-900 transition-colors mb-12 uppercase tracking-widest">
+      <ArrowLeft className="w-4 h-4" /> Quay lại
+    </a>
+
+    <div class="space-y-12">
+      <div class="aspect-[16/9] overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-2xl shadow-slate-100">
+        <img src={project.thumbnail_url} alt={project.title} class="h-full w-full object-cover" />
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        <div class="lg:col-span-2 space-y-8">
+          <div>
+            <h1 class="text-5xl font-bold tracking-tighter text-slate-900 uppercase mb-4">{project.title}</h1>
+            <div class="flex flex-wrap gap-2">
+              {project.tech_stack?.split(',').map((tech: string) => (
+                <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold uppercase tracking-wider rounded-full">{tech.trim()}</span>
+              ))}
+            </div>
+          </div>
+
+          <div class="prose prose-slate max-w-none">
+            <h3 class="text-lg font-bold uppercase tracking-tight text-slate-900">Vấn đề & Giải pháp</h3>
+            <p class="text-slate-600 leading-relaxed whitespace-pre-line">
+              {project.approach_solution || "Thông tin đang được cập nhật..."}
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="rounded-2xl border border-slate-100 bg-slate-50 p-6 space-y-6">
+            <div>
+              <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Vai trò</span>
+              <p class="font-bold text-slate-900">{project.role || "Developer"}</p>
+            </div>
+            
+            <div class="pt-6 border-t border-slate-200">
+              <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Liên kết</span>
+              {project.project_url ? (
+                <a href={project.project_url} target="_blank" class="flex items-center justify-center gap-2 w-full py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all">
+                  <Globe className="w-4 h-4" /> Xem dự án
+                </a>
+              ) : (
+                <p class="text-xs italic text-slate-400">Dự án nội bộ</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</MainLayout>

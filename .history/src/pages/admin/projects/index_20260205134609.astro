@@ -1,0 +1,58 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { supabase } from '../../../lib/supabase';
+
+// Chế độ Server
+export const prerender = false;
+
+// Lấy dữ liệu khớp với Table của ông
+const { data: projects } = await supabase
+  .from('projects')
+  .select('id, title, thumbnail_url, tech_stack, display_order')
+  .order('display_order', { ascending: true });
+---
+
+<AdminLayout title="Quản lý dự án">
+  <div class="max-w-[1000px] mx-auto px-6 py-10">
+    
+    <div class="flex items-center justify-between mb-12">
+      <h1 class="text-2xl font-black uppercase tracking-tighter">Projects CMS</h1>
+      <a href="/admin/projects/new" class="bg-slate-900 text-white px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all">
+        + Thêm dự án
+      </a>
+    </div>
+
+    <div class="space-y-3">
+      {projects && projects.map((p) => (
+        <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-5">
+            <div class="w-[100px] h-[60px] rounded-lg bg-slate-100 overflow-hidden border border-slate-100 flex-shrink-0">
+              {p.thumbnail_url ? (
+                <img src={p.thumbnail_url} class="w-full h-full object-cover" />
+              ) : (
+                <div class="w-full h-full flex items-center justify-center text-[8px] font-bold text-slate-300">NO IMG</div>
+              )}
+            </div>
+            
+            <div>
+              <h3 class="font-bold text-slate-900 uppercase text-xs">{p.title}</h3>
+              <p class="text-[9px] font-bold text-slate-400 uppercase mt-0.5 tracking-wider">{p.tech_stack || 'Chưa có Tech'}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pr-2">
+            <a href={`/admin/projects/edit/${p.id}`} class="p-2 text-slate-400 hover:text-slate-900 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            </a>
+          </div>
+        </div>
+      ))}
+
+      {(!projects || projects.length === 0) && (
+        <div class="py-20 text-center border-2 border-dashed border-slate-100 rounded-2xl italic text-slate-400 text-xs">
+          Chưa có dự án nào trong database.
+        </div>
+      )}
+    </div>
+  </div>
+</AdminLayout>

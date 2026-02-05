@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+  body {
+    /* Font Archivo Narrow theo yêu cầu thiết kế */
+    @apply bg-white text-slate-900 antialiased;
+    font-family: "Archivo Narrow", sans-serif;
+    letter-spacing: 0.01em; 
+  }
+}

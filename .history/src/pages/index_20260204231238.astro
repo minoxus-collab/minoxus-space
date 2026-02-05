@@ -1,0 +1,91 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import Header from '../components/Header.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import TimelineItem from '../components/TimelineItem.astro';
+import { supabase } from '../lib/supabase';
+
+// 1. Lấy dữ liệu
+const { data: brand } = await supabase.from('brand_assets').select('*').single();
+const { data: projects } = await supabase.from('projects').select('*').order('display_order', { ascending: true });
+// Lấy dữ liệu profile, dùng limit(1) để tránh lỗi nếu có nhiều dòng
+const { data: profile } = await supabase.from('about_contact').select('*').limit(1).single();
+
+const brandName = brand?.brand_name || "MINOXUS";
+---
+
+<MainLayout title={`${brandName} | Portfolio`}>
+  <Header />
+  
+  <main>
+    <section class="bg-white py-20 border-b border-slate-100">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h1 class="text-7xl font-bold tracking-tighter text-slate-900 md:text-8xl uppercase">{brandName}</h1>
+        <p class="mt-8 text-xl text-slate-500 max-w-md font-medium">
+          IT Student • C++ | IoT | Web Development.
+        </p>
+      </div>
+    </section>
+
+    <section id="projects" class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 border-b border-slate-100">
+      <div class="flex items-center justify-between mb-16">
+        <h2 class="text-4xl font-bold tracking-tighter uppercase text-slate-900">Selected Projects</h2>
+        <span class="bg-slate-900 text-white px-3 py-1 rounded text-[10px] font-bold uppercase">Total: {projects?.length || 0}</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20">
+        {projects && projects.map((project) => (
+          <ProjectCard 
+            id={project.id}
+            title={project.title}
+            thumbnail={project.thumbnail_url} 
+            techStack={project.tech_stack}
+          />
+        ))}
+      </div>
+    </section>
+
+    <section id="about" class="mx-auto max-w-5xl px-4 py-24">
+      <h2 class="text-4xl font-bold tracking-tighter mb-20 text-center uppercase">About & Contact</h2>
+      
+      {profile ? (
+        <div class="space-y-4">
+          <TimelineItem number="01" title="Intro">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.intro_positioning}</p>
+          </TimelineItem>
+          <TimelineItem number="06" title="Connect" isLast={true}>
+            <p class="mb-10 text-slate-500 font-medium">{profile.cta_content || "Hãy kết nối để cùng làm việc."}</p>
+            <div class="mt-8 p-8 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+              <div>
+                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Email</span>
+                <span class="text-xl font-bold text-slate-900">{profile.email}</span>
+              </div>
+              <button class="copy-btn px-6 py-3 bg-white border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-900 hover:text-white transition-all" data-copy={profile.email}>
+                COPY
+              </button>
+            </div>
+          </TimelineItem>
+        </div>
+      ) : (
+        <div class="p-10 text-center border-2 border-dashed border-slate-100 rounded-2xl italic text-slate-400">
+          Vui lòng cập nhật thông tin trong CMS và kiểm tra RLS bảng 'about_contact'.
+        </div>
+      )}
+    </section>
+  </main>
+</MainLayout>
+
+<script>
+  const buttons = document.querySelectorAll('.copy-btn');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = (btn as HTMLElement).dataset.copy;
+      if (text) {
+        await navigator.clipboard.writeText(text);
+        const original = btn.innerHTML;
+        btn.innerHTML = 'COPIED!';
+        setTimeout(() => btn.innerHTML = original, 2000);
+      }
+    });
+  });
+</script>

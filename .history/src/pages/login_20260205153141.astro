@@ -1,0 +1,88 @@
+---
+import MainLayout from '../../../layouts/MainLayout.astro';
+// Lưu ý: Đã sửa đường dẫn lùi 3 cấp để khớp với cấu trúc thư mục của ông
+---
+
+<MainLayout title="Admin Access | MINOX">
+  <div class="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+    <div class="w-full max-w-md bg-white p-10 rounded-3xl border border-slate-200 shadow-xl shadow-slate-100">
+      
+      <div class="text-center mb-10">
+        <h1 class="text-2xl font-black uppercase tracking-tighter text-slate-900 leading-none">Admin Access</h1>
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-3">Xác thực quyền quản trị</p>
+      </div>
+
+      <form id="login-form" class="space-y-6">
+        <div>
+          <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Email Address</label>
+          <input 
+            name="email" 
+            type="email" 
+            required 
+            class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 transition-all bg-slate-50/50" 
+            placeholder="admin@minox.com" 
+          />
+        </div>
+        <div>
+          <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Password</label>
+          <input 
+            name="password" 
+            type="password" 
+            required 
+            class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 transition-all bg-slate-50/50" 
+            placeholder="••••••••" 
+          />
+        </div>
+        
+        <button 
+          type="submit" 
+          class="w-full py-4 bg-slate-900 text-white rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:bg-black transition-all shadow-xl shadow-slate-200 active:scale-95"
+        >
+          Xác nhận đăng nhập
+        </button>
+      </form>
+      
+      <div id="error-msg" class="hidden mt-6 p-4 bg-red-50 border border-red-100 rounded-xl text-red-500 text-[10px] font-bold uppercase text-center leading-relaxed"></div>
+    </div>
+  </div>
+</MainLayout>
+
+<script>
+  // Import lùi 3 cấp để tìm đúng file supabase
+  import { supabase } from '../../../lib/supabase';
+
+  const form = document.getElementById('login-form') as HTMLFormElement;
+  const errorMsg = document.getElementById('error-msg');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (errorMsg) errorMsg.classList.add('hidden');
+
+    const formData = new FormData(form);
+    const emailValue = formData.get('email') as string;
+    const passwordValue = formData.get('password') as string;
+
+    // 1. Thực hiện đăng nhập
+    const { data, error } = await supabase.auth.signInWithPassword({ 
+      email: emailValue, 
+      password: passwordValue 
+    });
+
+    if (error) {
+      if (errorMsg) {
+        errorMsg.innerText = error.message;
+        errorMsg.classList.remove('hidden');
+      }
+    } else {
+      const session = data.session;
+      if (session) {
+        // 2. Thiết lập Cookie để Middleware nhận diện được trên Server
+        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${session.expires_in}; SameSite=Lax; secure`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${session.expires_in}; SameSite=Lax; secure`;
+        
+        // 3. Vào thẳng vùng quản trị
+        window.location.href = '/admin/projects';
+      }
+    }
+  });
+</script>

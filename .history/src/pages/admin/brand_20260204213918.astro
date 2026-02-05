@@ -1,0 +1,147 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { supabase } from '../../lib/supabase';
+import { Save, Palette, Image as ImageIcon } from 'lucide-react';
+
+// Lấy dữ liệu brand hiện tại
+const { data: brand } = await supabase
+  .from('brand_assets')
+  .select('*')
+  .single();
+---
+
+<AdminLayout title="Quản lý thương hiệu">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">CMS Brand</h1>
+    <p class="text-slate-500 text-sm">Quản lý tên thương hiệu, logo và ảnh bìa hiển thị trên toàn hệ thống.</p>
+  </div>
+
+  <form id="brand-form" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="space-y-6">
+      <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+        <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+          <Palette className="w-5 h-5" /> Thông tin cơ bản
+        </h2>
+        
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Tên thương hiệu</label>
+          <input 
+            name="brand_name" 
+            type="text" 
+            value={brand?.brand_name || 'Minoxus'} 
+            class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" 
+          />
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Link ảnh Logo (URL)</label>
+          <input 
+            id="logo_input" 
+            name="logo_url" 
+            type="url" 
+            value={brand?.logo_url || ''} 
+            class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" 
+            placeholder="https://..."
+          />
+          <div class="mt-4 flex items-center justify-center h-32 w-32 rounded-xl border-2 border-dashed border-slate-100 bg-slate-50 overflow-hidden mx-auto">
+            {brand?.logo_url ? (
+              <img id="logo-preview" src={brand.logo_url} class="h-full w-full object-contain p-4" />
+            ) : (
+              <ImageIcon className="w-8 h-8 text-slate-300" id="logo-placeholder" />
+            )}
+            <img id="logo-preview-new" src="" class="hidden h-full w-full object-contain p-4" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+        <h2 class="text-lg font-bold text-slate-900">Ảnh bìa (Cover)</h2>
+        
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Link ảnh bìa (URL)</label>
+          <input 
+            id="cover_input" 
+            name="cover_url" 
+            type="url" 
+            value={brand?.cover_url || ''} 
+            class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" 
+            placeholder="https://..."
+          />
+          <div class="mt-4 aspect-[16/10] rounded-xl border-2 border-dashed border-slate-100 bg-slate-50 flex items-center justify-center overflow-hidden">
+            {brand?.cover_url ? (
+              <img id="cover-preview" src={brand.cover_url} class="w-full h-full object-cover" />
+            ) : (
+              <ImageIcon className="w-8 h-8 text-slate-300" id="cover-placeholder" />
+            )}
+            <img id="cover-preview-new" src="" class="hidden w-full h-full object-cover" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full flex items-center justify-center gap-2 rounded-lg bg-slate-900 py-4 text-sm font-bold text-white hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">
+          <Save className="w-4 h-4" /> Lưu cấu hình Brand
+        </button>
+      </div>
+    </div>
+  </form>
+</AdminLayout>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  const form = document.getElementById('brand-form') as HTMLFormElement;
+  const logoInput = document.getElementById('logo_input') as HTMLInputElement;
+  const coverInput = document.getElementById('cover_input') as HTMLInputElement;
+
+  // Xử lý preview nhanh cho Logo
+  logoInput?.addEventListener('input', (e) => {
+    const url = (e.target as HTMLInputElement).value;
+    const preview = document.getElementById('logo-preview-new') as HTMLImageElement;
+    const oldPreview = document.getElementById('logo-preview');
+    const placeholder = document.getElementById('logo-placeholder');
+
+    if (url) {
+      preview.src = url;
+      preview.classList.remove('hidden');
+      oldPreview?.classList.add('hidden');
+      placeholder?.classList.add('hidden');
+    }
+  });
+
+  // Xử lý preview nhanh cho Cover
+  coverInput?.addEventListener('input', (e) => {
+    const url = (e.target as HTMLInputElement).value;
+    const preview = document.getElementById('cover-preview-new') as HTMLImageElement;
+    const oldPreview = document.getElementById('cover-preview');
+    const placeholder = document.getElementById('cover-placeholder');
+
+    if (url) {
+      preview.src = url;
+      preview.classList.remove('hidden');
+      oldPreview?.classList.add('hidden');
+      placeholder?.classList.add('hidden');
+    }
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const brandData = Object.fromEntries(formData.entries());
+
+    const { error } = await supabase
+      .from('brand_assets')
+      .upsert({ 
+        id: '00000000-0000-0000-0000-000000000001', // ID cố định cho duy nhất 1 bản ghi Brand
+        ...brandData,
+        updated_at: new Date().toISOString()
+      });
+
+    if (error) {
+      alert('Lỗi khi cập nhật Brand: ' + error.message);
+    } else {
+      alert('Đã cập nhật tài sản thương hiệu thành công!');
+      window.location.reload();
+    }
+  });
+</script>

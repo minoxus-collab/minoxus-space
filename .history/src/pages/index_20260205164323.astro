@@ -1,0 +1,92 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import Header from '../components/Header.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import ProjectModal from '../components/ProjectModal.astro';
+import TimelineItem from '../components/TimelineItem.astro';
+import { supabase } from '../lib/supabase';
+
+// 1. Sửa lại logic fetch: Lấy bản ghi mới nhất và xử lý lỗi
+const { data: brand } = await supabase
+  .from('brand_assets')
+  .select('*')
+  .order('updated_at', { ascending: false })
+  .limit(1)
+  .single();
+
+const { data: projects } = await supabase.from('projects').select('*').order('display_order', { ascending: true });
+const { data: profile } = await supabase.from('about_contact').select('*').limit(1).single();
+
+const brandName = brand?.brand_name || "MINOXUS";
+// Thêm link ảnh mặc định nếu DB chưa có ảnh
+const coverImg = brand?.cover_url || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1964&auto=format&fit=crop"; 
+const logoImg = brand?.logo_url || "";
+---
+
+<MainLayout title={`${brandName} | Portfolio`}>
+  <Header />
+  
+  <main>
+    <section class="relative w-full border-b border-slate-100 overflow-hidden bg-slate-900">
+      <div class="h-[40vh] md:h-[50vh] w-full relative">
+        <img 
+          src={coverImg} 
+          class="w-full h-full object-cover opacity-60" 
+          alt="Brand Cover"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-transparent"></div>
+      </div>
+
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative -mt-32 md:-mt-48 pb-20">
+        <div class="flex flex-col items-start gap-8">
+          {logoImg && (
+            <div class="w-24 h-24 md:w-32 md:h-32 bg-white rounded-3xl p-4 shadow-2xl border border-slate-100">
+              <img src={logoImg} class="w-full h-full object-contain" alt="Logo" />
+            </div>
+          )}
+          <div>
+            <h1 class="text-7xl font-bold tracking-tighter text-white md:text-9xl uppercase leading-none">{brandName}</h1>
+            <p class="mt-6 text-xl text-slate-300 max-w-md font-medium">
+              IT Student • C++ | IoT | Web Development.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 border-b border-slate-100">
+      <div class="flex items-center justify-between mb-16">
+        <h2 class="text-4xl font-bold tracking-tighter uppercase text-slate-900">Selected Projects</h2>
+        <span class="bg-slate-900 text-white px-3 py-1 rounded text-[10px] font-bold uppercase">Total: {projects?.length || 0}</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20">
+        {projects && projects.map((project) => (
+          <ProjectCard {...project} /> 
+        ))}
+      </div>
+    </section>
+
+    <section id="about" class="mx-auto max-w-5xl px-4 py-24 sm:px-6 lg:px-8">
+        <h2 class="text-4xl font-bold tracking-tighter text-slate-900 mb-20 text-center uppercase">About & Contact</h2>
+        {profile ? (
+            <div class="space-y-4">
+                <TimelineItem number="01" title="Intro">
+                    <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.intro_positioning || "Chưa có thông tin giới thiệu."}</p>
+                </TimelineItem>
+                </div>
+        ) : (
+            <div class="text-center py-20 border-2 border-dashed border-slate-100 rounded-3xl">
+                <p class="text-slate-400 italic">Dữ liệu Contact chưa được tải.</p>
+            </div>
+        )}
+    </section>
+  </main>
+
+  <ProjectModal />
+
+  </MainLayout>
+
+<script>
+  // Script giữ nguyên...
+</script>

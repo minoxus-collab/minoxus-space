@@ -1,0 +1,98 @@
+---
+// src/components/ProjectModal.astro
+import { X, ExternalLink, ArrowRight } from 'lucide-react';
+---
+
+<div id="project-modal" class="fixed inset-0 z-[100] hidden overflow-y-auto bg-white" role="dialog" aria-modal="true">
+  <button id="close-modal" class="fixed top-8 right-8 z-[110] p-4 bg-slate-900 text-white rounded-full hover:scale-110 transition-all duration-300">
+    <X className="w-6 h-6" />
+  </button>
+
+  <div class="mx-auto max-w-5xl px-6 py-24 md:py-32">
+    <header class="mb-20">
+      <div class="flex items-center gap-4 mb-6">
+        <span id="modal-display-order" class="text-sm font-black text-slate-300 tracking-[0.3em]">#01</span>
+        <div class="h-px w-12 bg-slate-200"></div>
+        <span id="modal-tech-stack" class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Tech Stack</span>
+      </div>
+      <h2 id="modal-title" class="text-6xl md:text-8xl font-bold tracking-tighter text-slate-900 uppercase leading-[0.9]">
+        Project Title
+      </h2>
+    </header>
+
+    <div class="aspect-[16/9] w-full rounded-3xl overflow-hidden bg-slate-50 border border-slate-100 mb-24">
+      <img id="modal-image" src="" alt="" class="w-full h-full object-cover" />
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-16 md:gap-24">
+      
+      <aside class="md:col-span-4 space-y-12">
+        <div class="space-y-4 pt-4 border-t-2 border-slate-900">
+          <span class="block text-[10px] font-black uppercase tracking-widest text-slate-400">My Role</span>
+          <p id="modal-role" class="text-xl font-bold text-slate-900">Lead Developer</p>
+        </div>
+        
+        <div id="modal-link-container" class="hidden">
+            <a id="modal-url" href="#" target="_blank" class="inline-flex items-center gap-3 text-sm font-black uppercase tracking-widest text-slate-900 group">
+                Live Preview <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-2" />
+            </a>
+        </div>
+      </aside>
+
+      <div class="md:col-span-8 space-y-32">
+        
+        <section>
+          <div class="flex items-baseline gap-6 mb-8">
+            <span class="text-4xl font-black text-slate-100 italic">01</span>
+            <h3 class="text-xs font-black uppercase tracking-[0.3em] text-slate-900">The Challenge</h3>
+          </div>
+          <p id="modal-problem" class="text-2xl text-slate-600 leading-relaxed font-medium whitespace-pre-line italic">
+            Mô tả vấn đề bạn gặp phải...
+          </p>
+        </section>
+
+        <section>
+          <div class="flex items-baseline gap-6 mb-8">
+            <span class="text-4xl font-black text-slate-100 italic">02</span>
+            <h3 class="text-xs font-black uppercase tracking-[0.3em] text-slate-900">The Craft</h3>
+          </div>
+          <p id="modal-solution" class="text-xl text-slate-600 leading-relaxed whitespace-pre-line">
+            Quy trình thực hiện và cách bạn giải quyết nó...
+          </p>
+        </section>
+
+        <section>
+          <div class="flex items-baseline gap-6 mb-8">
+            <span class="text-4xl font-black text-slate-100 italic">03</span>
+            <h3 class="text-xs font-black uppercase tracking-[0.3em] text-slate-900">The Impact</h3>
+          </div>
+          <p id="modal-result" class="text-xl text-slate-600 leading-relaxed whitespace-pre-line">
+            Thành quả dự án đã đạt được...
+          </p>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Hiệu ứng mượt cho Modal */
+  #project-modal {
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #project-modal.hidden {
+    display: none;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  #project-modal:not(.hidden) {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+  /* Khóa cuộn trang khi mở modal */
+  body.modal-open {
+    overflow: hidden;
+  }
+</style>

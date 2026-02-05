@@ -1,0 +1,91 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { supabase } from '../../../lib/supabase';
+import { Plus, Pencil, ExternalLink, Hash } from 'lucide-react';
+
+// Chế độ Server để lấy dữ liệu mới nhất từ DB
+export const prerender = false;
+
+// Truy vấn danh sách dự án theo schema mới
+const { data: projects, error } = await supabase
+  .from('projects')
+  .select('id, title, thumbnail_url, tech_stack, display_order')
+  .order('display_order', { ascending: true });
+---
+
+<AdminLayout title="Quản lý dự án">
+<div class="mx-auto max-w-6xl px-4 py-8">
+    
+    <div class="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div>
+        <h1 class="text-3xl font-black uppercase tracking-tighter text-slate-900 leading-none">Projects CMS</h1>
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-3">Quản lý danh sách tác phẩm của Minox</p>
+      </div>
+      
+      <a href="/admin/projects/new" class="flex items-center justify-center gap-2 bg-slate-900 text-white px-6 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xl shadow-slate-200 active:scale-95 whitespace-nowrap">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        Thêm dự án
+      </a>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/50 border-b border-slate-100">
+              <th class="p-5 text-[10px] font-black uppercase tracking-widest text-slate-400 w-20 text-center">Thứ tự</th>
+              <th class="p-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Dự án</th>
+              <th class="p-5 text-[10px] font-black uppercase tracking-widest text-slate-400 hidden md:table-cell">Công nghệ</th>
+              <th class="p-5 text-[10px] font-black uppercase tracking-widest text-slate-400 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {projects && projects.length > 0 ? (
+              projects.map((p) => (
+                <tr class="hover:bg-slate-50/30 transition-colors group">
+                  <td class="p-5 text-center">
+                    <span class="text-xs font-black text-slate-300 group-hover:text-slate-900 transition-colors">#{p.display_order}</span>
+                  </td>
+                  <td class="p-5">
+                    <div class="flex items-center gap-4">
+                      <div class="w-14 aspect-[4/3] rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex-shrink-0 shadow-sm">
+                        {p.thumbnail_url ? (
+                          <img src={p.thumbnail_url} alt={p.title} class="w-full h-full object-cover" />
+                        ) : (
+                          <div class="w-full h-full flex items-center justify-center bg-slate-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-200"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                          </div>
+                        )}
+                      </div>
+                      <span class="font-bold text-slate-900 uppercase tracking-tight text-sm line-clamp-1">{p.title}</span>
+                    </div>
+                  </td>
+                  <td class="p-5 hidden md:table-cell">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{p.tech_stack || 'Chưa cập nhật'}</span>
+                  </td>
+                  <td class="p-5 text-right space-x-1">
+                    <a href={`/admin/projects/edit/${p.id}`} class="inline-flex p-2.5 text-slate-400 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 rounded-lg transition-all" title="Chỉnh sửa">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                    </a>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colspan="4" class="p-24 text-center">
+                  <div class="flex flex-col items-center gap-4">
+                    <div class="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center border border-slate-100">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-300"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Danh sách đang trống</p>
+                    <a href="/admin/projects/new" class="text-[10px] font-black text-slate-900 underline underline-offset-8 hover:text-slate-600 transition-colors uppercase tracking-widest">Bắt đầu tạo dự án mới ngay</a>
+                  </div>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</AdminLayout>

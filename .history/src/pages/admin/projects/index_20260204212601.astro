@@ -1,0 +1,107 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { supabase } from '../../../lib/supabase';
+import { Plus, Pencil, Trash2, ExternalLink } from 'lucide-react';
+
+// Lấy danh sách dự án từ Database
+const { data: projects, error } = await supabase
+  .from('projects')
+  .select('id, title, tech_stack, thumbnail_url')
+  .order('display_order', { ascending: true });
+
+if (error) {
+  console.error('Lỗi khi tải danh sách dự án:', error.message);
+}
+---
+
+<AdminLayout title="Quản lý dự án">
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">CMS Project</h1>
+      <p class="text-slate-500 text-sm">Quản lý danh sách các dự án hiển thị trên Portfolio[cite: 77].</p>
+    </div>
+    <a 
+      href="/admin/projects/new" 
+      class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 transition-colors"
+    >
+      <Plus className="w-4 h-4" /> Thêm dự án mới
+    </a>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="bg-slate-50 border-b border-slate-200">
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-slate-400">Hình ảnh</th>
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-slate-400">Tên dự án</th>
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-slate-400">Tech Stack</th>
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-widest text-slate-400 text-right">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {projects && projects.length > 0 ? (
+          projects.map((project) => (
+            <tr class="hover:bg-slate-50/50 transition-colors">
+              <td class="px-6 py-4">
+                <div class="w-20 aspect-[16/10] rounded-md border border-slate-200 bg-slate-100 overflow-hidden">
+                  <img src={project.thumbnail_url} alt="" class="w-full h-full object-cover" />
+                </div>
+              </td>
+              <td class="px-6 py-4 font-bold text-slate-900">{project.title}</td>
+              <td class="px-6 py-4 text-sm text-slate-500">{project.tech_stack}</td>
+              <td class="px-6 py-4 text-right">
+                <div class="flex justify-end gap-2">
+                  <a 
+                    href={`/admin/projects/edit/${project.id}`}
+                    class="p-2 text-slate-400 hover:text-slate-900 hover:bg-white rounded-md border border-transparent hover:border-slate-200 transition-all"
+                    title="Chỉnh sửa"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </a>
+                  <button 
+                    class="delete-btn p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md border border-transparent hover:border-red-100 transition-all"
+                    data-id={project.id}
+                    title="Xóa"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))
+        ) : (
+          <tr>
+            <td colspan="4" class="px-6 py-12 text-center text-slate-400 italic">
+              Chưa có dự án nào. Hãy nhấn "Thêm dự án mới" để bắt đầu.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>
+
+<script>
+  import { supabase } from '../../../lib/supabase';
+
+  // Xử lý xóa dự án
+  const deleteButtons = document.querySelectorAll('.delete-btn');
+  
+  deleteButtons.forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      if (confirm('Bạn có chắc chắn muốn xóa dự án này không? Thao tác này không thể hoàn tác.')) {
+        const { error } = await supabase
+          .from('projects')
+          .delete()
+          .eq('id', id);
+
+        if (error) {
+          alert('Lỗi khi xóa: ' + error.message);
+        } else {
+          window.location.reload();
+        }
+      }
+    });
+  });
+</script>

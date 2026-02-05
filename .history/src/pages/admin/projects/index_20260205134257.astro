@@ -1,0 +1,20 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { supabase } from '../../../lib/supabase';
+import { Plus, Pencil, ExternalLink, Hash } from 'lucide-react';
+
+// Chế độ Server để lấy dữ liệu mới nhất từ DB
+export const prerender = false;
+
+// Truy vấn danh sách dự án theo schema mới
+const { data: projects, error } = await supabase
+  .from('projects')
+  .select('id, title, thumbnail_url, tech_stack, display_order')
+  .order('display_order', { ascending: true });
+---
+
+<AdminLayout title="Quản lý dự án">
+// giao diện trang admin project đang sửa.
+
+
+</AdminLayout>

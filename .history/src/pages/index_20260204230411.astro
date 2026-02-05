@@ -1,0 +1,161 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import Header from '../components/Header.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import TimelineItem from '../components/TimelineItem.astro';
+import { supabase } from '../lib/supabase';
+
+// 1. TRUY VẤN DỮ LIỆU TỪ SUPABASE
+// Lấy thông tin thương hiệu
+const { data: brand } = await supabase.from('brand_assets').select('*').single();
+
+// Lấy danh sách dự án (với logic bắt lỗi chi tiết)
+const { data: projects, error: projectsError } = await supabase
+  .from('projects')
+  .select('*')
+  .order('display_order', { ascending: true });
+
+// Lấy thông tin giới thiệu và liên hệ
+const { data: profile, error: profileError } = await supabase
+  .from('about_contact')
+  .select('*')
+  .single();
+
+// 2. XÁC ĐỊNH TRẠNG THÁI HIỂN THỊ
+const brandName = brand?.brand_name || "MY PORTFOLIO";
+const hasProjects = projects && projects.length > 0;
+---
+
+<MainLayout title={`${brandName} | Portfolio`}>
+  <Header />
+  
+  <main>
+    {projectsError && (
+      <div class="bg-red-600 text-white p-4 font-mono text-xs text-center">
+        <strong>LỖI SUPABASE:</strong> {projectsError.message} (Mã: {projectsError.code})
+        <p class="mt-1 opacity-80">Kiểm tra lại RLS Policy hoặc tên bảng 'projects' trong Database.</p>
+      </div>
+    )}
+
+    {!hasProjects && !projectsError && (
+      <div class="bg-amber-500 text-white p-4 font-mono text-xs text-center">
+        <strong>THÔNG BÁO:</strong> Kết nối thành công nhưng mảng dữ liệu trả về rỗng. 
+        <p class="mt-1 opacity-80">Hãy đảm bảo bạn đã thêm dữ liệu vào bảng 'projects' và đặt RLS là 'true'.</p>
+      </div>
+    )}
+
+    <section class="bg-white py-20 border-b border-slate-100">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 gap-16 lg:grid-cols-2 lg:items-center">
+          <div class="animate-in fade-in duration-1000">
+            <h1 class="text-7xl font-bold tracking-tighter text-slate-900 md:text-8xl uppercase leading-[0.8]">
+              {brandName}
+            </h1>
+            <p class="mt-8 text-xl text-slate-500 max-w-md font-medium leading-relaxed">
+              Xây dựng giải pháp công nghệ sáng tạo thông qua lập trình và thiết kế.
+            </p>
+          </div>
+          
+          {brand?.cover_url && (
+            <div class="aspect-[16/10] overflow-hidden rounded-2xl border border-slate-200 shadow-xl shadow-slate-100">
+              <img src={brand.cover_url} alt="Cover" class="h-full w-full object-cover" />
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 border-b border-slate-100">
+      <div class="flex items-center justify-between mb-16">
+        <h2 class="text-4xl font-bold tracking-tighter text-slate-900 uppercase">Selected Projects</h2>
+        <span class="text-xs font-bold text-slate-400 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
+          Total: {projects?.length || 0}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20">
+        {hasProjects ? (
+          projects.map((project) => (
+            <ProjectCard 
+              id={project.id}
+              title={project.title}
+              thumbnail={project.thumbnail_url}
+              techStack={project.tech_stack}
+            />
+          ))
+        ) : (
+          <div class="col-span-2 py-20 text-center border-2 border-dashed border-slate-100 rounded-2xl">
+            <p class="text-slate-400 italic">Dữ liệu dự án đang được cập nhật...</p>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section id="about" class="mx-auto max-w-5xl px-4 py-24 sm:px-6 lg:px-8">
+      <h2 class="text-4xl font-bold tracking-tighter text-slate-900 mb-20 text-center uppercase">About & Contact</h2>
+      
+      {profile ? (
+        <div class="space-y-4">
+          <TimelineItem number="01" title="Intro">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.intro_positioning}</p>
+          </TimelineItem>
+
+          <TimelineItem number="04" title="Experience">
+            <p class="whitespace-pre-line text-slate-600 leading-relaxed">{profile.experience}</p>
+          </TimelineItem>
+
+          <TimelineItem number="06" title="Connect" isLast={true}>
+            <p class="mb-10 text-slate-500 font-medium">{profile.cta_content}</p>
+            <div class="space-y-4">
+              <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 group hover:border-slate-900 transition-all">
+                <div>
+                  <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-400">Email</span>
+                  <span class="text-sm font-bold text-slate-900">{profile.email}</span>
+                </div>
+                <button class="copy-btn px-4 py-2 bg-slate-50 text-xs font-bold rounded-lg border border-slate-200 hover:bg-slate-900 hover:text-white transition-all" data-copy={profile.email}>
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+          </TimelineItem>
+        </div>
+      ) : (
+        <div class="text-center p-10 bg-slate-50 rounded-xl border border-slate-100">
+           <p class="text-slate-400 italic">Thông tin liên hệ đang trống. Vui lòng cập nhật trong trang Admin.</p>
+        </div>
+      )}
+    </section>
+  </main>
+
+  <footer class="py-12 border-t border-slate-100 text-center bg-white">
+    <p class="text-xs font-bold uppercase tracking-[0.2em] text-slate-300">
+      &copy; 2026 {brandName}. Built with Astro & Supabase.
+    </p>
+    <a href="/login" class="mt-4 inline-block text-[10px] font-bold uppercase text-slate-200 hover:text-slate-400 transition-colors">Admin Access</a>
+  </footer>
+</MainLayout>
+
+<script>
+  // LOGIC SAO CHÉP EMAIL
+  const buttons = document.querySelectorAll('.copy-btn');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = (btn as HTMLElement).dataset.copy;
+      const span = btn.querySelector('span');
+      if (text && span) {
+        try {
+          await navigator.clipboard.writeText(text);
+          const originalText = span.innerText;
+          span.innerText = 'Copied!';
+          btn.classList.add('bg-green-500', 'text-white', 'border-green-500');
+          setTimeout(() => {
+            span.innerText = originalText;
+            btn.classList.remove('bg-green-500', 'text-white', 'border-green-500');
+          }, 2000);
+        } catch (err) {
+          console.error('Lỗi copy:', err);
+        }
+      }
+    });
+  });
+</script>

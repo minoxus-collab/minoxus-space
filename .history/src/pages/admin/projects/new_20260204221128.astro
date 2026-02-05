@@ -1,0 +1,40 @@
+<div>
+  <label class="block text-sm font-bold text-slate-700 mb-2">Ảnh bìa dự án</label>
+  <label class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium hover:bg-slate-100 transition-all">
+    <Upload className="w-4 h-4" /> Chọn ảnh từ máy
+    <input type="file" id="project-upload" accept="image/*" class="hidden" />
+  </label>
+  <input type="hidden" name="thumbnail_url" id="thumbnail_url_hidden" />
+  
+  <div id="image-preview" class="mt-4 aspect-[16/10] rounded-lg border-2 border-dashed border-slate-100 bg-slate-50 flex items-center justify-center overflow-hidden">
+    <ImageIcon className="w-8 h-8 text-slate-300" id="placeholder-icon" />
+    <img id="preview-img" src="" class="hidden w-full h-full object-cover" />
+  </div>
+</div>
+
+<script>
+  import { supabase } from '../../../lib/supabase';
+  // Logic upload y hệt trang Brand nhưng đổi folder thành 'projects'
+  const projectUpload = document.getElementById('project-upload') as HTMLInputElement;
+
+  projectUpload?.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Math.random()}.${fileExt}`;
+      const filePath = `projects/${fileName}`;
+
+      const { data, error } = await supabase.storage
+        .from('assets')
+        .upload(filePath, file);
+
+      if (data) {
+        const { data: urlData } = supabase.storage.from('assets').getPublicUrl(filePath);
+        (document.getElementById('thumbnail_url_hidden') as HTMLInputElement).value = urlData.publicUrl;
+        (document.getElementById('preview-img') as HTMLImageElement).src = urlData.publicUrl;
+        document.getElementById('preview-img')?.classList.remove('hidden');
+        document.getElementById('placeholder-icon')?.classList.add('hidden');
+      }
+    }
+  });
+</script>

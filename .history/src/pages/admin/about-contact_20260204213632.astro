@@ -1,0 +1,106 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { supabase } from '../../lib/supabase';
+import { Save, UserCog } from 'lucide-react';
+
+// Lấy dữ liệu hiện tại (nếu có)
+const { data: profile } = await supabase
+  .from('about_contact')
+  .select('*')
+  .single();
+---
+
+<AdminLayout title="Quản lý About & Contact">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">CMS About - Contact</h1>
+    <p class="text-slate-500 text-sm">Cập nhật thông tin cá nhân, quy trình làm việc và thông tin liên hệ của bạn.</p>
+  </div>
+
+  <form id="about-form" class="space-y-8">
+    <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+      <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+        <UserCog className="w-5 h-5" /> Nội dung Timeline
+      </h2>
+      
+      <div class="grid grid-cols-1 gap-6">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">01. Intro / Positioning</label>
+          <textarea name="intro_positioning" rows="4" class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" placeholder="Bạn là ai? Giải quyết vấn đề gì?">{profile?.intro_positioning || ''}</textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">02. Cách làm việc (Process)</label>
+          <textarea name="work_process" rows="4" class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" placeholder="Quy trình thực hiện dự án...">{profile?.work_process || ''}</textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">03. Điểm mạnh (Strengths)</label>
+          <textarea name="strengths" rows="4" class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" placeholder="3-5 điểm mạnh cốt lõi...">{profile?.strengths || ''}</textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">04. Kinh nghiệm (Experience)</label>
+          <textarea name="experience" rows="4" class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" placeholder="Đã làm dự án gì? Cho ai?">{profile?.experience || ''}</textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">05. Giá trị trọng tâm (Values)</label>
+          <textarea name="core_values" rows="4" class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none transition-all" placeholder="Bạn coi trọng điều gì khi làm dự án?">{profile?.core_values || ''}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+      <h2 class="text-lg font-bold text-slate-900">06. Liên hệ & CTA</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="md:col-span-2">
+          <label class="block text-sm font-bold text-slate-700 mb-2">Lời kêu gọi (CTA Content)</label>
+          <input name="cta_content" type="text" value={profile?.cta_content || ''} class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none" placeholder="Ví dụ: Nhắc lại ngắn nếu cần làm việc... [cite: 61]" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Email</label>
+          <input name="email" type="email" value={profile?.email || ''} class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none" placeholder="minh@gmail.com" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2">Github Link</label>
+          <input name="github_link" type="text" value={profile?.github_link || ''} class="w-full rounded-lg border border-slate-200 px-4 py-3 focus:border-slate-900 outline-none" placeholder="minh@github" />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit" class="flex items-center gap-2 rounded-lg bg-slate-900 px-8 py-4 text-sm font-bold text-white hover:bg-slate-800 transition-all shadow-lg shadow-slate-200">
+        <Save className="w-4 h-4" /> Cập nhật thông tin
+      </button>
+    </div>
+  </form>
+</AdminLayout>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  const form = document.getElementById('about-form') as HTMLFormElement;
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const profileData = Object.fromEntries(formData.entries());
+
+    // Sử dụng upsert để cập nhật nếu đã có dữ liệu hoặc thêm mới nếu chưa có
+    const { error } = await supabase
+      .from('about_contact')
+      .upsert({ 
+        id: '00000000-0000-0000-0000-000000000000', // Dùng một ID cố định cho duy nhất 1 bản ghi profile
+        ...profileData,
+        updated_at: new Date().toISOString()
+      });
+
+    if (error) {
+      alert('Lỗi khi cập nhật: ' + error.message);
+    } else {
+      alert('Đã cập nhật thông tin About & Contact thành công!');
+      window.location.reload();
+    }
+  });
+</script>

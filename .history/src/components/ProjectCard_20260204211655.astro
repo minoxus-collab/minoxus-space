@@ -1,0 +1,29 @@
+---
+import ProjectModal from './ProjectModal.tsx';
+
+interface Props {
+  title: string;
+  thumbnail: string;
+  techStack: string;
+  id: string;
+}
+
+const { title, thumbnail, techStack, id } = Astro.props;
+---
+
+<ProjectModal client:load projectId={id}>
+  <div slot="trigger" class="group">
+    <div class="aspect-[16/10] overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+      <img 
+        src={thumbnail} 
+        alt={title} 
+        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        loading="lazy" 
+      />
+    </div>
+    <div class="mt-5">
+      <h3 class="text-xl font-bold text-slate-900 tracking-tight">{title}</h3>
+      <p class="mt-1 text-sm text-slate-500 font-medium">{techStack}</p>
+    </div>
+  </div>
+</ProjectModal>

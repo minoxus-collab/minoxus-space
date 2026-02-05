@@ -1,0 +1,27 @@
+---
+// src/components/ProjectCard.astro
+const { id, title, thumbnail, techStack } = Astro.props;
+---
+
+<a href={`/projects/${id}`} class="group block space-y-5">
+  <div class="relative aspect-[16/10] overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 transition-all group-hover:border-slate-900 group-hover:shadow-2xl group-hover:shadow-slate-200">
+    {thumbnail ? (
+      <img 
+        src={thumbnail} 
+        alt={title} 
+        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+      />
+    ) : (
+      <div class="flex h-full w-full items-center justify-center text-slate-300 italic">No Image</div>
+    )}
+  </div>
+  
+  <div class="space-y-2">
+    <h3 class="text-2xl font-bold tracking-tight text-slate-900 uppercase group-hover:text-slate-600 transition-colors">
+      {title}
+    </h3>
+    <p class="text-xs font-bold uppercase tracking-widest text-slate-400">
+      {techStack || "Tech Stack đang cập nhật"}
+    </p>
+  </div>
+</a>

@@ -1,0 +1,62 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+import { supabase } from '../../lib/supabase';
+
+// Nếu đã đăng nhập rồi thì đá sang trang admin luôn
+const { data: { session } } = await supabase.auth.getSession();
+if (session) return Astro.redirect('/admin/projects');
+---
+
+<MainLayout title="Admin Login | MINOX">
+  <div class="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+    <div class="w-full max-w-md bg-white p-10 rounded-3xl border border-slate-200 shadow-xl">
+      <div class="text-center mb-10">
+        <h1 class="text-2xl font-black uppercase tracking-tighter text-slate-900">Admin Access</h1>
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-2">Vui lòng xác thực quyền quản trị</p>
+      </div>
+
+      <form id="login-form" class="space-y-6">
+        <div>
+          <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Email Address</label>
+          <input name="email" type="email" required class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 transition-all bg-slate-50/50" placeholder="admin@minox.com" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Password</label>
+          <input name="password" type="password" required class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 transition-all bg-slate-50/50" placeholder="••••••••" />
+        </div>
+        
+        <button type="submit" class="w-full py-4 bg-slate-900 text-white rounded-xl font-black uppercase tracking-widest text-xs hover:bg-black transition-all shadow-lg active:scale-95">
+          Sign In
+        </button>
+      </form>
+      
+      <div id="error-msg" class="hidden mt-6 p-4 bg-red-50 border border-red-100 rounded-xl text-red-500 text-[10px] font-bold uppercase text-center"></div>
+    </div>
+  </div>
+</MainLayout>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  const form = document.getElementById('login-form') as HTMLFormElement;
+  const errorMsg = document.getElementById('error-msg');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      if (errorMsg) {
+        errorMsg.innerText = error.message;
+        errorMsg.classList.remove('hidden');
+      }
+    } else {
+      // Đăng nhập thành công, chuyển hướng về trang quản lý dự án
+      window.location.href = '/admin/projects';
+    }
+  });
+</script>

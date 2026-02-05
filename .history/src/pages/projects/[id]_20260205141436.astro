@@ -1,0 +1,125 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+import Header from '../../components/Header.astro';
+import { supabase } from '../../lib/supabase';
+import { ArrowLeft, ExternalLink, Cpu, Target, Lightbulb, Award } from 'lucide-react';
+
+// 1. Chế độ Server để lấy dữ liệu động theo ID
+export const prerender = false;
+
+const { id } = Astro.params;
+
+// 2. Truy vấn chi tiết dự án từ Supabase
+const { data: project } = await supabase
+  .from('projects')
+  .select('*')
+  .eq('id', id)
+  .single();
+
+// Nếu không tìm thấy dự án, quay về trang chủ
+if (!project) return Astro.redirect('/');
+
+// Lấy thông tin Brand để đồng bộ Title
+const { data: brand } = await supabase.from('brand_assets').select('brand_name').single();
+const brandName = brand?.brand_name || "MINOX";
+---
+
+<MainLayout title={`${project.title} | ${brandName}`}>
+  <Header />
+
+  <main class="bg-white">
+    <section class="pt-32 pb-20 border-b border-slate-100">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <a href="/#projects" class="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 transition-all mb-12 group">
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" /> Quay lại dự án
+        </a>
+        
+        <h1 class="text-6xl md:text-8xl font-bold tracking-tighter text-slate-900 uppercase mb-8">
+          {project.title}
+        </h1>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mt-16">
+          <div class="md:col-span-2">
+            <div class="aspect-[16/9] overflow-hidden rounded-3xl border border-slate-100 bg-slate-50 shadow-2xl shadow-slate-200/50">
+              {project.thumbnail_url ? (
+                <img src={project.thumbnail_url} alt={project.title} class="w-full h-full object-cover" />
+              ) : (
+                <div class="w-full h-full flex items-center justify-center text-slate-200 font-black uppercase tracking-widest">No Preview Image</div>
+              )}
+            </div>
+          </div>
+
+          <div class="space-y-10 py-4">
+            <div>
+              <span class="block text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-4">Vai trò</span>
+              <p class="text-xl font-bold text-slate-900">{project.role || "Lead Developer"}</p>
+            </div>
+            <div>
+              <span class="block text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-4">Công nghệ</span>
+              <div class="flex flex-wrap gap-2">
+                {project.tech_stack?.split(',').map((tech: string) => (
+                  <span class="px-3 py-1 bg-slate-50 border border-slate-200 rounded-full text-[10px] font-bold uppercase text-slate-600">
+                    {tech.trim()}
+                  </span>
+                ))}
+              </div>
+            </div>
+            {project.project_url && (
+              <a href={project.project_url} target="_blank" class="inline-flex items-center gap-3 bg-slate-900 text-white px-8 py-4 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xl shadow-slate-200">
+                Xem Demo <ExternalLink className="w-4 h-4" />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-24">
+      <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-24">
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div class="md:col-span-1">
+             <div class="flex items-center gap-3">
+                <Target className="w-5 h-5 text-slate-900" />
+                <span class="text-xs font-black uppercase tracking-widest">The Problem</span>
+             </div>
+          </div>
+          <div class="md:col-span-3">
+            <p class="text-xl text-slate-600 leading-relaxed whitespace-pre-line">
+              {project.problem_statement || "Đang cập nhật nội dung..."}
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div class="md:col-span-1">
+             <div class="flex items-center gap-3">
+                <Lightbulb className="w-5 h-5 text-slate-900" />
+                <span class="text-xs font-black uppercase tracking-widest">The Solution</span>
+             </div>
+          </div>
+          <div class="md:col-span-3">
+            <p class="text-xl text-slate-600 leading-relaxed whitespace-pre-line">
+              {project.approach_solution || "Đang cập nhật nội dung..."}
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div class="md:col-span-1">
+             <div class="flex items-center gap-3">
+                <Award className="w-5 h-5 text-slate-900" />
+                <span class="text-xs font-black uppercase tracking-widest">The Result</span>
+             </div>
+          </div>
+          <div class="md:col-span-3">
+            <p class="text-xl text-slate-600 leading-relaxed whitespace-pre-line">
+              {project.result_outcome || "Đang cập nhật nội dung..."}
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+</MainLayout>

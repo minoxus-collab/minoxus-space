@@ -1,0 +1,93 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+// Không sử dụng logic redirect ở đây để tránh ERR_TOO_MANY_REDIRECTS
+---
+
+<AdminLayout title="Thêm Brand Assets">
+  <div class="max-w-3xl mx-auto bg-white p-10 rounded-3xl border border-slate-200 shadow-sm">
+    <h1 class="text-2xl font-black uppercase tracking-tighter mb-8 text-slate-900">Thiết lập Brand Assets</h1>
+
+    <form id="brand-form" class="space-y-8">
+      <div>
+        <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Brand Name</label>
+        <input name="brand_name" type="text" value="Minoxus" required class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 bg-slate-50/50" />
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Logo</label>
+          <input id="logo-input" type="file" accept="image/*" required class="w-full text-xs" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Cover Image</label>
+          <input id="cover-input" type="file" accept="image/*" required class="w-full text-xs" />
+        </div>
+      </div>
+
+      <button type="submit" id="submit-btn" class="w-full py-5 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-black transition-all">
+        Lưu dữ liệu
+      </button>
+    </form>
+  </div>
+</AdminLayout>
+
+<script>
+  // Dùng /src/ để fix lỗi "Cannot find module" triệt để
+  import { supabase } from '../../../lib/supabase';
+
+  const form = document.getElementById('brand-form') as HTMLFormElement;
+  const logoInput = document.getElementById('logo-input') as HTMLInputElement;
+  const coverInput = document.getElementById('cover-input') as HTMLInputElement;
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerText = "ĐANG XỬ LÝ...";
+
+    // KIỂM TRA SESSION TRƯỚC KHI GỬI (Fix lỗi 401)
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      alert("Phiên đăng nhập hết hạn. Vui lòng login lại!");
+      window.location.href = '/admin/login';
+      return;
+    }
+
+    const brand_name = (new FormData(form)).get('brand_name') as string;
+    const logoFile = logoInput.files?.[0];
+    const coverFile = coverInput.files?.[0];
+
+    if (!logoFile || !coverFile) return;
+
+    try {
+      // 1. Upload Logo lên Storage
+      const logoPath = `logos/${Date.now()}-${logoFile.name}`;
+      const { error: errLogo } = await supabase.storage.from('brand-assets').upload(logoPath, logoFile);
+      if (errLogo) throw errLogo;
+      const { data: { publicUrl: logoUrl } } = supabase.storage.from('brand-assets').getPublicUrl(logoPath);
+
+      // 2. Upload Cover lên Storage
+      const coverPath = `covers/${Date.now()}-${coverFile.name}`;
+      const { error: errCover } = await supabase.storage.from('brand-assets').upload(coverPath, coverFile);
+      if (errCover) throw errCover;
+      const { data: { publicUrl: coverUrl } } = supabase.storage.from('brand-assets').getPublicUrl(coverPath);
+
+      // 3. Lưu vào Database (Bảng brand_assets)
+      const { error: errDb } = await supabase.from('brand_assets').insert([{
+        brand_name,
+        logo_url: logoUrl,
+        cover_url: coverUrl
+      }]);
+
+      if (errDb) throw errDb;
+
+      alert("Lưu thành công!");
+      window.location.href = '/admin/brands';
+    } catch (err: any) {
+      console.error("Lỗi chi tiết:", err);
+      alert("Lỗi: " + (err.message || "Không xác định"));
+      btn.disabled = false;
+      btn.innerText = "THỬ LẠI";
+    }
+  });
+</script>

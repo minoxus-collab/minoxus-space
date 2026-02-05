@@ -1,0 +1,144 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { Save, ArrowLeft, Upload, Image as ImageIcon } from 'lucide-react';
+
+// Chế độ Server để xử lý dữ liệu động
+export const prerender = false;
+---
+
+<AdminLayout title="Thêm dự án mới">
+  <div class="mb-8 flex items-center gap-4">
+    <a href="/admin/projects" class="p-2 border rounded-full hover:bg-white transition-all">
+      <ArrowLeft className="w-5 h-5" />
+    </a>
+    <h1 class="text-2xl font-bold uppercase tracking-tight">Tạo dự án mới</h1>
+  </div>
+
+  <form id="add-project-form" class="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-20">
+    <div class="lg:col-span-2 space-y-6">
+      <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div>
+          <label class="block text-xs font-black uppercase tracking-widest text-slate-400 mb-2">Tên dự án *</label>
+          <input name="title" type="text" required class="w-full rounded-xl border border-slate-200 px-4 py-4 outline-none focus:border-slate-900 transition-all" placeholder="Ví dụ: Student Manager System" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-black uppercase tracking-widest text-slate-400 mb-2">Vấn đề (Problem Statement)</label>
+          <textarea name="problem_statement" rows="4" class="w-full rounded-xl border border-slate-200 px-4 py-4 outline-none focus:border-slate-900 transition-all" placeholder="Mô tả vấn đề dự án cần giải quyết..."></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-black uppercase tracking-widest text-slate-400 mb-2">Cách giải quyết (Approach & Solution)</label>
+          <textarea name="approach_solution" rows="6" class="w-full rounded-xl border border-slate-200 px-4 py-4 outline-none focus:border-slate-900 transition-all" placeholder="Quy trình thực hiện và công nghệ áp dụng..."></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-black uppercase tracking-widest text-slate-400 mb-2">Kết quả (Result & Outcome)</label>
+          <textarea name="result_outcome" rows="4" class="w-full rounded-xl border border-slate-200 px-4 py-4 outline-none focus:border-slate-900 transition-all" placeholder="Dự án đã đạt được gì..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div>
+          <label class="block text-xs font-black uppercase tracking-widest text-slate-400 mb-2">Ảnh đại diện (Thumbnail URL)</label>
+          <input type="hidden" name="thumbnail_url" id="thumbnail_url_input" />
+          <div class="aspect-[16/10] rounded-xl border-2 border-dashed border-slate-100 bg-slate-50 flex items-center justify-center overflow-hidden mb-4 relative group">
+            <img id="preview-img" class="hidden w-full h-full object-cover" />
+            <div id="upload-placeholder" class="text-center">
+              <ImageIcon className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Chưa có ảnh</p>
+            </div>
+          </div>
+          <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold hover:bg-slate-900 hover:text-white transition-all uppercase tracking-widest">
+            <Upload className="w-4 h-4" /> Tải ảnh lên
+            <input type="file" id="image-upload" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Tech Stack</label>
+            <input name="tech_stack" type="text" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900" placeholder="C++, Qt, SQLite..." />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Vai trò</label>
+            <input name="role" type="text" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900" placeholder="Lead Developer..." />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Project URL</label>
+            <input name="project_url" type="url" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900" placeholder="https://github.com/..." />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Thứ tự hiển thị</label>
+            <input name="display_order" type="number" value="0" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-4 bg-slate-900 text-white rounded-xl font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-slate-200 hover:bg-slate-800 active:scale-[0.98] transition-all">
+          Lưu dự án
+        </button>
+      </div>
+    </div>
+  </form>
+</AdminLayout>
+
+<script>
+  import { supabase } from '../../../lib/supabase';
+
+  const form = document.getElementById('add-project-form') as HTMLFormElement;
+  const imageUpload = document.getElementById('image-upload') as HTMLInputElement;
+  const previewImg = document.getElementById('preview-img') as HTMLImageElement;
+  const placeholder = document.getElementById('upload-placeholder');
+  const urlInput = document.getElementById('thumbnail_url_input') as HTMLInputElement;
+
+  // 1. Xử lý Upload ảnh vào Storage
+  imageUpload?.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+
+    const fileName = `${Date.now()}_${file.name}`;
+    const { data, error } = await supabase.storage
+      .from('assets') // Đảm bảo bạn đã tạo bucket tên 'assets' trong Supabase
+      .upload(`projects/${fileName}`, file);
+
+    if (data) {
+      const { data: publicUrl } = supabase.storage.from('assets').getPublicUrl(`projects/${fileName}`);
+      urlInput.value = publicUrl.publicUrl;
+      previewImg.src = publicUrl.publicUrl;
+      previewImg.classList.remove('hidden');
+      placeholder?.classList.add('hidden');
+    } else {
+      alert("Lỗi upload ảnh: " + error.message);
+    }
+  });
+
+  // 2. Xử lý lưu dữ liệu vào Table projects
+// 2. Xử lý lưu dữ liệu vào Table projects
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    
+    // Tạo một object trung gian và ép kiểu display_order về number
+    const rawData = Object.fromEntries(formData.entries());
+    const projectData = {
+      ...rawData,
+      display_order: parseInt(rawData.display_order as string) || 0
+    };
+
+    const { error } = await supabase
+      .from('projects')
+      .insert([projectData]);
+
+    if (!error) {
+      alert("Đã thêm dự án thành công!");
+      window.location.href = '/admin/projects';
+    } else {
+      alert("Lỗi khi thêm: " + error.message);
+      console.error(error);
+    }
+  });
+</script>

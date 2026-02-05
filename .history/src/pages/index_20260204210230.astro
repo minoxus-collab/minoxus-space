@@ -1,0 +1,42 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import Header from '../components/Header.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { supabase } from '../lib/supabase';
+
+// Truy vấn danh sách dự án từ bảng 'projects'
+const { data: projects, error } = await supabase
+  .from('projects')
+  .select('id, title, thumbnail_url, tech_stack')
+  .order('display_order', { ascending: true });
+
+if (error) {
+  console.error('Lỗi khi lấy dữ liệu dự án:', error.message);
+}
+---
+
+<MainLayout title="Minoxus | Portfolio">
+  <Header />
+  
+  <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="projects" class="py-20 border-b border-slate-200">
+      <h2 class="text-4xl font-bold tracking-tighter text-slate-900 mb-16 text-center md:text-left">Projects</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-16">
+        {projects && projects.length > 0 ? (
+          projects.map((project) => (
+            <ProjectCard 
+              id={project.id}
+              title={project.title}
+              thumbnail={project.thumbnail_url}
+              techStack={project.tech_stack}
+            />
+          ))
+        ) : (
+          <p class="text-slate-400 italic">Chưa có dự án nào được hiển thị.</p>
+        )}
+      </div>
+    </section>
+
+    </main>
+</MainLayout>

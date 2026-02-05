@@ -1,0 +1,115 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { supabase } from '../../../../lib/supabase';
+import { Save, ArrowLeft, Upload, Trash2 } from 'lucide-react';
+
+const { id } = Astro.params;
+
+// Lấy dữ liệu dự án - Đã thêm .select('*')
+const { data: project, error: fetchError } = await supabase
+  .from('projects')
+  .select('*') 
+  .eq('id', id)
+  .single();
+
+if (fetchError || !project) return Astro.redirect('/admin/projects');
+---
+
+<AdminLayout title={`Sửa: ${project.title}`}>
+  <div class="mb-8 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <a href="/admin/projects" class="p-2 hover:bg-white border rounded-full transition-all">
+        <ArrowLeft className="w-5 h-5" />
+      </a>
+      <h1 class="text-2xl font-bold uppercase tracking-tight">Cập nhật dự án</h1>
+    </div>
+    <button id="delete-btn" class="flex items-center gap-2 text-red-600 font-bold text-sm hover:bg-red-50 px-3 py-1 rounded-lg transition-all">
+      <Trash2 className="w-4 h-4" /> Xóa dự án
+    </button>
+  </div>
+
+  <form id="edit-form" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <input type="hidden" name="id" value={project.id} />
+    
+    <div class="lg:col-span-2 space-y-6">
+      <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2 uppercase">Tên dự án</label>
+          <input name="title" type="text" value={project.title} required class="w-full rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-slate-900" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2 uppercase">Vấn đề & Giải pháp</label>
+          <textarea name="approach_solution" rows="10" class="w-full rounded-lg border border-slate-200 px-4 py-3 outline-none focus:border-slate-900">{project.approach_solution}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-6">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-2 uppercase">Ảnh bìa (Thumbnail)</label>
+          <input type="hidden" name="thumbnail_url" id="thumbnail_url_hidden" value={project.thumbnail_url} />
+          <div class="aspect-[16/10] rounded-lg border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden mb-4">
+            <img id="preview-img" src={project.thumbnail_url} class="w-full h-full object-cover" />
+          </div>
+          <label class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border bg-slate-50 px-4 py-3 text-sm font-bold hover:bg-slate-100 transition-all">
+            <Upload className="w-4 h-4" /> Tải ảnh mới
+            <input type="file" id="file-upload" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <button type="submit" class="w-full py-4 bg-slate-900 text-white rounded-lg font-bold uppercase tracking-widest shadow-lg hover:bg-slate-800 transition-all">
+          <Save className="w-4 h-4 mr-2 inline" /> Lưu thay đổi
+        </button>
+      </div>
+    </div>
+  </form>
+</AdminLayout>
+
+<script>
+  import { supabase } from '../../../../lib/supabase';
+  const form = document.getElementById('edit-form') as HTMLFormElement;
+  const fileUpload = document.getElementById('file-upload') as HTMLInputElement;
+  const deleteBtn = document.getElementById('delete-btn');
+
+  // Logic Upload Ảnh
+  fileUpload?.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+      const path = `projects/${Date.now()}_${file.name}`;
+      const { data, error } = await supabase.storage.from('assets').upload(path, file);
+      if (data) {
+        const { data: urlData } = supabase.storage.from('assets').getPublicUrl(path);
+        (document.getElementById('thumbnail_url_hidden') as HTMLInputElement).value = urlData.publicUrl;
+        (document.getElementById('preview-img') as HTMLImageElement).src = urlData.publicUrl;
+      }
+    }
+  });
+
+  // Logic Cập nhật - Đã sửa lỗi .update().eq()
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const { id, ...updateData } = Object.fromEntries(fd.entries());
+    
+    const { error } = await supabase
+      .from('projects')
+      .update(updateData) // Thực hiện Update trước
+      .eq('id', id); // Sau đó lọc theo ID
+
+    if (!error) {
+      alert('Đã cập nhật dự án thành công!');
+      window.location.href = '/admin/projects';
+    } else {
+      alert('Lỗi: ' + error.message);
+    }
+  });
+
+  // Logic Xóa
+  deleteBtn?.addEventListener('click', async () => {
+    if (confirm('Minh có chắc muốn xóa dự án này không?')) {
+      const id = (document.querySelector('input[name="id"]') as HTMLInputElement).value;
+      const { error } = await supabase.from('projects').delete().eq('id', id);
+      if (!error) window.location.href = '/admin/projects';
+    }
+  });
+</script>

@@ -1,0 +1,119 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Thêm Brand mới">
+  <div class="max-w-2xl mx-auto bg-white p-10 rounded-3xl border border-slate-200 shadow-sm">
+    <h1 class="text-2xl font-black uppercase tracking-tighter mb-8 text-slate-900">Add New Brand</h1>
+
+    <form id="add-brand-form" class="space-y-6">
+      <div>
+        <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Brand Name</label>
+        <input 
+          name="name" 
+          type="text" 
+          required 
+          placeholder="Ví dụ: Apple, Google..."
+          class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 bg-slate-50/50 transition-all" 
+        />
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">Brand Logo</label>
+        <input 
+          id="logo-input" 
+          type="file" 
+          accept="image/*" 
+          required 
+          class="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50/50 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:uppercase file:bg-slate-900 file:text-white hover:file:bg-black" 
+        />
+        <div id="preview-container" class="mt-4 hidden">
+          <p class="text-[9px] font-bold text-slate-400 uppercase mb-2">Preview Logo:</p>
+          <div class="w-32 h-32 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-center overflow-hidden p-4">
+            <img id="logo-preview" src="#" class="max-w-full max-h-full object-contain" />
+          </div>
+        </div>
+      </div>
+
+      <button 
+        type="submit" 
+        id="submit-btn" 
+        class="w-full py-4 bg-slate-900 text-white rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:bg-black transition-all shadow-xl shadow-slate-200 active:scale-95"
+      >
+        Lưu thương hiệu
+      </button>
+    </form>
+  </div>
+</AdminLayout>
+
+<script>
+  import { supabase } from '/src/lib/supabase';
+
+  const form = document.getElementById('add-brand-form') as HTMLFormElement;
+  const logoInput = document.getElementById('logo-input') as HTMLInputElement;
+  const logoPreview = document.getElementById('logo-preview') as HTMLImageElement;
+  const previewContainer = document.getElementById('preview-container');
+
+  // Xử lý xem trước ảnh
+  logoInput?.addEventListener('change', (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (logoPreview) logoPreview.src = e.target?.result as string;
+        previewContainer?.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.innerText = "ĐANG UPLOAD...";
+
+    const formData = new FormData(form);
+    const brandName = formData.get('name') as string;
+    const file = logoInput.files?.[0];
+
+    if (!file) return;
+
+    // 1. Upload Logo lên Storage (Bucket: brands)
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+    const filePath = `logos/${fileName}`;
+
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from('brands') // PHẢI khớp với tên Bucket trên Supabase
+      .upload(filePath, file);
+
+    if (uploadError) {
+      alert("Lỗi upload logo: " + uploadError.message);
+      btn.disabled = false;
+      btn.innerText = "THỬ LẠI";
+      return;
+    }
+
+    // 2. Lấy URL ảnh công khai
+    const { data: { publicUrl } } = supabase.storage
+      .from('brands')
+      .getPublicUrl(filePath);
+
+    // 3. Lưu vào bảng Database (Bảng: brands)
+    const { error: dbError } = await supabase
+      .from('brands')
+      .insert([{ 
+        name: brandName, 
+        logo_url: publicUrl 
+      }]);
+
+    if (dbError) {
+      alert("Lỗi lưu Database: " + dbError.message);
+    } else {
+      window.location.href = '/admin/brands'; // Quay lại trang danh sách brand
+    }
+    
+    btn.disabled = false;
+  });
+</script>

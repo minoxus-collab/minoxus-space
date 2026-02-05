@@ -1,0 +1,53 @@
+---
+import MainLayout from '../../../layouts/MainLayout.astro';
+---
+
+<MainLayout title="Admin Login | MINOX">
+  <div class="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+    <div class="w-full max-w-md bg-white p-10 rounded-3xl border border-slate-200 shadow-xl">
+      <h1 class="text-2xl font-black uppercase text-center mb-8">Admin Access</h1>
+
+      <form id="login-form" class="space-y-6">
+        <input name="email" type="email" required class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 bg-slate-50/50" placeholder="Email" />
+        <input name="password" type="password" required class="w-full px-4 py-4 rounded-xl border border-slate-100 outline-none focus:border-slate-900 bg-slate-50/50" placeholder="Password" />
+        <button type="submit" class="w-full py-4 bg-slate-900 text-white rounded-xl font-black uppercase text-xs hover:bg-black transition-all">Sign In</button>
+      </form>
+      
+      <div id="error-msg" class="hidden mt-6 p-4 bg-red-50 text-red-500 text-[10px] font-bold uppercase text-center rounded-xl"></div>
+    </div>
+  </div>
+</MainLayout>
+
+<script>
+  import { supabase } from '../../../lib/supabase';
+
+  const form = document.getElementById('login-form') as HTMLFormElement;
+  const errorMsg = document.getElementById('error-msg');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    // Kiểm tra thông tin đăng nhập
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      if (errorMsg) {
+        errorMsg.innerText = error.message;
+        errorMsg.classList.remove('hidden');
+      }
+    } else {
+      // Đăng nhập thành công -> Phát "thẻ thông hành" (Cookie)
+      const session = data.session;
+      if (session) {
+        document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${session.expires_in}; SameSite=Lax; secure`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${session.expires_in}; SameSite=Lax; secure`;
+        
+        // Cút thẳng vào trang quản trị luôn
+        window.location.href = '/admin/projects';
+      }
+    }
+  });
+</script>
